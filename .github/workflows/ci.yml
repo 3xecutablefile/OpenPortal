@@ -1,0 +1,22 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test-and-build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode.app
+      - name: Swift version
+        run: swift --version
+      - name: Test
+        run: swift test -Xswiftc -warnings-as-errors
+      - name: Bundle app
+        run: bash scripts/bundle-app.sh
+      - name: Report size
+        run: du -sh dist/OpenPortal.app

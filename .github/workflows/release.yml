@@ -1,0 +1,37 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode.app
+      - name: Test
+        run: swift test -Xswiftc -warnings-as-errors
+      - name: Bundle app and DMG
+        env:
+          MAKE_DMG: "1"
+        run: bash scripts/bundle-app.sh
+      - name: Zip app
+        run: |
+          ditto -c -k --keepParent dist/OpenPortal.app dist/OpenPortal.app.zip
+          shasum -a 256 dist/OpenPortal.dmg dist/OpenPortal.app.zip | sed 's|dist/||' > dist/SHA256SUMS.txt
+          cat dist/SHA256SUMS.txt
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/OpenPortal.dmg
+            dist/OpenPortal.app.zip
+            dist/SHA256SUMS.txt
+          generate_release_notes: true
